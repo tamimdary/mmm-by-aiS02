@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>মাদ্রাসা ম্যানেজমেন্ট মাস্টার - অনলাইন প্রো</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --p1:#0d5c2e; --p2:#1a7a3f; --p3:#25a35e; --p4:#4ade80; --p5:#dcfce7;
+  --g1:#c9a84c; --g2:#d4b86a; --red:#ef4444; --blue:#3b82f6;
+  --n1:#0f172a; --n2:#1e293b; --n9:#f8fafc; --wh:#fff;
+  --fn:'Hind Siliguri', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:var(--fn); background:var(--n9); color:var(--n2); transition:0.3s; }
+
+/* ══ LOGIN & SETUP ══ */
+#lp, #profileSetupPage { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#071d11,#0d5c2e); padding:20px; }
+.lc { width:100%; max-width:420px; background:rgba(255,255,255,0.05); padding:30px; border-radius:24px; backdrop-filter:blur(15px); border:1px solid rgba(255,255,255,0.1); color:#fff; }
+.li { width:100%; padding:12px; margin:8px 0; border-radius:10px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.2); color:#fff; outline:none; font-family:var(--fn); }
+.lbtn { width:100%; padding:14px; background:linear-gradient(135deg,var(--p1),var(--p3)); color:#fff; border:none; border-radius:12px; cursor:pointer; font-weight:700; font-size:16px; margin-top:10px; box-shadow:0 10px 20px rgba(0,0,0,0.2); }
+
+/* ══ LAYOUT ══ */
+#app { display:none; }
+.sb { width:260px; height:100vh; position:fixed; background:var(--n1); color:#fff; padding:20px; z-index:1000; transition:0.3s; }
+.mn { margin-left:260px; padding:25px; transition:0.3s; min-height:100vh; padding-bottom:80px; }
+.pg { display:none; animation:fadeIn 0.4s ease; } .pg.on { display:block; }
+@keyframes fadeIn { from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:translateY(0)} }
+
+/* ══ NAVIGATION ══ */
+.ni { padding:12px 15px; margin:5px 0; border-radius:12px; cursor:pointer; display:flex; align-items:center; gap:12px; color:rgba(255,255,255,0.6); transition:0.2s; }
+.ni:hover, .ni.on { background:rgba(37,163,94,0.2); color:var(--p4); font-weight:600; }
+.bnav { display:none; position:fixed; bottom:0; left:0; width:100%; background:#fff; border-top:1px solid #ddd; padding:10px; z-index:1000; justify-content:space-around; }
+
+/* ══ CARDS & TABLES ══ */
+.sc { background:#fff; padding:20px; border-radius:15px; box-shadow:0 4px 15px rgba(0,0,0,0.03); margin-bottom:20px; border:1px solid #eee; }
+.tw { width:100%; overflow-x:auto; background:#fff; border-radius:15px; }
+table { width:100%; border-collapse:collapse; min-width:600px; }
+th { background:var(--p5); color:var(--p1); padding:15px; text-align:left; font-size:14px; }
+td { padding:15px; border-bottom:1px solid #f1f1f1; font-size:14px; }
+
+/* ══ STATUS BADGES ══ */
+.badge { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:700; text-transform:uppercase; }
+.badge-active { background:#dcfce7; color:#166534; }
+.badge-pending { background:#fef2f2; color:#991b1b; }
+
+/* ══ MODAL ══ */
+.ov { position:fixed; inset:0; background:rgba(0,0,0,0.7); display:none; align-items:center; justify-content:center; z-index:9999; padding:15px; backdrop-filter:blur(5px); }
+.modal { background:#fff; width:100%; max-width:600px; border-radius:20px; padding:30px; max-height:90vh; overflow-y:auto; position:relative; }
+
+/* ══ SYNC STATUS ══ */
+#sync-loader { position:fixed; bottom:20px; right:20px; background:var(--n1); color:#fff; padding:12px 25px; border-radius:50px; display:none; z-index:10000; font-size:13px; box-shadow:0 10px 30px rgba(0,0,0,0.3); }
+
+/* ══ PRINT LAYOUT ══ */
+@media print { .sb, .tbr, .bnav, .lbtn, .no-print { display:none !important; } .mn { margin:0; padding:0; } }
+
+@media(max-width:768px) {
+  .sb { transform:translateX(-100%); } .sb.on { transform:translateX(0); }
+  .mn { margin-left:0; padding:15px; } .bnav { display:flex; }
+}
+</style>
+</head>
+<body>
+
+<div id="sync-loader">🔄 ডাটা সিঙ্ক হচ্ছে...</div>
+
+<!-- LOGIN PAGE -->
+<div id="lp">
+  <div class="lc">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div id="login-logo-container" style="font-size:50px">🕌</div>
+      <h2 id="login-m-name">মাদ্রাসা ম্যানেজমেন্ট</h2>
+      <p style="opacity:0.6; font-size:13px">পবিত্রতা ও শৃঙ্খলার ডিজিটাল সমাধান</p>
+    </div>
+    <label style="font-size:12px; opacity:0.8">আপনার রোল নির্বাচন করুন:</label>
+    <select id="roleSel" class="li" style="background:#fff; color:#000;">
+      <option value="মুহতামিম">👤 মুহতামিম (Admin)</option>
+      <option value="শিক্ষক">👨‍🏫 শিক্ষক</option>
+      <option value="হিসাবরক্ষক">📊 হিসাবরক্ষক</option>
+      <option value="বোর্ডিং">🏠 বোর্ডিং ম্যানেজার</option>
+      <option value="অভিভাবক">👨‍👩‍👦 অভিভাবক</option>
+    </select>
+    <div id="parent-field" style="display:none">
+      <input type="text" id="parent-sid" class="li" placeholder="ছাত্রের দাখেলা নম্বর (যেমন: MQ-001)">
+    </div>
+    <input type="password" id="passIn" class="li" placeholder="পাসওয়ার্ড">
+    <button class="lbtn" onclick="handleLogin()">প্রবেশ করুন →</button>
+    <p id="lerr" style="color:#ff8a8a; font-size:12px; margin-top:10px; display:none; text-align:center"></p>
+  </div>
+</div>
+
+<!-- FIRST TIME PROFILE SETUP -->
+<div id="profileSetupPage" style="display:none">
+  <div class="lc">
+    <h3>আপনার প্রোফাইল সেটআপ করুন</h3>
+    <div style="text-align:center; margin:15px 0;">
+      <div id="p-photo-prev" style="width:100px; height:100px; border-radius:50%; background:#eee; margin:0 auto; overflow:hidden; border:3px solid var(--p4); cursor:pointer" onclick="document.getElementById('p-photo-in').click()">📸</div>
+      <input type="file" id="p-photo-in" accept="image/*" style="display:none" onchange="previewImg(this, 'p-photo-prev')">
+    </div>
+    <input type="text" id="p-name" class="li" placeholder="আপনার পূর্ণ নাম">
+    <input type="tel" id="p-phone" class="li" placeholder="মোবাইল নম্বর">
+    <button class="lbtn" onclick="saveInitialProfile()">সেভ ও কন্টিনিউ</button>
+  </div>
+</div>
+
+<!-- MAIN APPLICATION -->
+<div id="app">
+  <aside class="sb" id="sidebar">
+    <div style="text-align:center; padding-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1)">
+      <div id="side-logo" style="font-size:40px">🕌</div>
+      <h3 id="side-m-name" style="font-size:16px; color:var(--g2)">মাদ্রাসা নাম</h3>
+    </div>
+    <nav style="margin-top:20px">
+      <div class="ni on" onclick="nav('dash')">🏠 ড্যাশবোর্ড</div>
+      <div class="ni" onclick="nav('std')">👥 শিক্ষার্থী মডিউল</div>
+      <div class="ni" onclick="nav('hj')">📋 হাজিরা গ্রিড</div>
+      <div class="ni" onclick="nav('hifz')">📖 পড়ার রেকর্ড</div>
+      <div class="ni" onclick="nav('fee')">💰 ফি ও হিসাব</div>
+      <div class="ni" onclick="nav('bd')">🛒 বোর্ডিং ও বাজার</div>
+      <div class="ni" onclick="nav('set')">⚙️ সেটিংস প্যানেল</div>
+    </nav>
+    <div style="position:absolute; bottom:20px; width:85%">
+      <div id="user-info" style="display:flex; align-items:center; gap:10px; margin-bottom:15px; font-size:12px"></div>
+      <button onclick="logout()" style="width:100%; padding:10px; background:var(--red); color:#fff; border:none; border-radius:8px; cursor:pointer">লগ আউট</button>
+    </div>
+  </aside>
+
+  <main class="mn">
+    <!-- TOP BAR -->
+    <div class="tbr" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; background:#fff; padding:15px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.03)">
+      <div id="pg-title" style="font-size:18px; font-weight:700; color:var(--p1)">ড্যাশবোর্ড</div>
+      <div style="text-align:right">
+        <div id="date-en" style="font-size:13px; font-weight:600"></div>
+        <div id="date-hj-bn" style="font-size:11px; color:#666"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="pg-dash" class="pg on">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:20px">
+        <div class="sc" style="border-left:6px solid var(--p1)">
+          <p>মোট শিক্ষার্থী</p><h2 id="st-count">০</h2>
+        </div>
+        <div class="sc" style="border-left:6px solid var(--blue)">
+          <p>এই মাসের আদায়</p><h2 id="fee-count">৳ ০</h2>
+        </div>
+        <div class="sc" style="border-left:6px solid var(--red)">
+          <p>বকেয়া (জন)</p><h2 id="due-count">০</h2>
+        </div>
+      </div>
+      <div class="sc">
+        <h3>সাম্প্রতিক নোটিশ</h3>
+        <div id="notice-list-dash" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- STUDENT MODULE -->
+    <div id="pg-std" class="pg">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px">
+        <input type="text" id="stdSearch" placeholder="নাম বা আইডি দিয়ে খুঁজুন..." oninput="renderStudents()" class="li" style="color:#000; width:50%; border:1px solid #ccc; background:#fff">
+        <button onclick="openStudentModal()" class="lbtn" style="width:auto; margin:0; padding:10px 20px">+ নতুন ভর্তি</button>
+      </div>
+      <div class="tw">
+        <table>
+          <thead><tr><th>ছবি</th><th>ID</th><th>নাম</th><th>বিভাগ</th><th>মোবাইল</th><th>অ্যাকশন</th></tr></thead>
+          <tbody id="stdTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LEARNING RECORDS (HIFZ) -->
+    <div id="pg-hifz" class="pg">
+      <div class="sc">
+        <h3>📖 পড়ার রেকর্ড এন্ট্রি</h3>
+        <select id="hifz-sid" class="li" style="color:#000; background:#eee" onchange="updateHifzForm(this.value)">
+          <option value="">শিক্ষার্থী নির্বাচন করুন</option>
+        </select>
+        <div id="dynamic-hifz-form" style="margin-top:15px"></div>
+      </div>
+      <div class="tw" id="hifz-history"></div>
+    </div>
+
+    <!-- BOARDING -->
+    <div id="pg-bd" class="pg">
+      <div class="sc">
+        <h3>🛒 মাল্টি-আইটেম বাজার ভাউচার</h3>
+        <div id="bd-items-container">
+          <!-- Items added here -->
+        </div>
+        <button onclick="addBdItemField()" style="margin-top:10px; color:var(--blue); border:none; background:none; cursor:pointer">+ আইটেম যোগ করুন</button>
+        <hr style="margin:15px 0; opacity:0.1">
+        <button onclick="saveBoardingVoucher()" class="lbtn">✅ ভাউচার সেভ ও প্রিন্ট করুন</button>
+      </div>
+      <div class="tw" id="bd-history"></div>
+    </div>
+
+    <!-- SETTINGS PANEL -->
+    <div id="pg-set" class="pg">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px">
+        <div class="sc">
+          <h3>🏫 মাদ্রাসার তথ্য</h3>
+          <input type="text" id="set-m-name" class="li" style="color:#000; background:#eee" placeholder="মাদ্রাসার নাম">
+          <label>লোগো আপলোড:</label>
+          <input type="file" accept="image/*" onchange="uploadLogo(this)" class="li" style="color:#000">
+          <input type="text" id="set-m-addr" class="li" style="color:#000; background:#eee" placeholder="ঠিকানা">
+          <input type="text" id="set-m-phone" class="li" style="color:#000; background:#eee" placeholder="ফোন">
+          <button class="lbtn" onclick="updateMInfo()">সেভ করুন</button>
+        </div>
+        <div class="sc">
+          <h3>🔗 Google Sheets সংযোগ</h3>
+          <input type="text" id="set-url" class="li" style="color:#000; background:#eee" placeholder="Apps Script URL">
+          <button class="lbtn" onclick="saveUrl()">সংযোগ করুন</button>
+        </div>
+        <div class="sc">
+          <h3>📚 বিভাগ ও জামাত ব্যবস্থাপনা</h3>
+          <div id="div-list"></div>
+          <input type="text" id="new-div" class="li" style="color:#000; background:#eee" placeholder="নতুন বিভাগ...">
+          <button class="lbtn" style="background:var(--blue)" onclick="addDiv()">বিভাগ যোগ করুন</button>
+        </div>
+        <div class="sc">
+          <h3>🔐 অভিভাবক পাসওয়ার্ড সেট</h3>
+          <select id="p-pass-sid" class="li" style="color:#000; background:#eee"></select>
+          <input type="password" id="p-pass-val" class="li" style="color:#000; background:#eee" placeholder="কাস্টম পাসওয়ার্ড">
+          <button class="lbtn" onclick="setParentPass()">পাসওয়ার্ড সেট করুন</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL BOX -->
+<div class="ov" id="ov" onclick="if(event.target==this)closeM()">
+  <div class="modal" id="modal-box"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.8); color:#fff; padding:10px 20px; border-radius:10px; display:none; z-index:10001"></div>
+
+<script>
+// ════════════════════════════════════════════
+// ১. গ্লোবাল স্টেট ও ডাটাবেস (Full Comprehensive Object)
+// ════════════════════════════════════════════
+let S = {
+  students: [], fees: [], teachers: [], boarding: [], hajira: [], hifz: [],
+  donors: [], notices: [],
+  profiles: {}, // Store individual user profiles
+  cfg: {
+    name: 'মাদ্রাসা ম্যানেজমেন্ট', logo: '', addr: '', phone: '', url: '',
+    pw: { মুহতামিম: 'admin123', শিক্ষক: 'teacher123', হিসাবরক্ষক: 'hisab123', বোর্ডিং: 'boarding123' },
+    divisions: ['হিফয', 'নাজেরা', 'নূরানী', 'কিতাব'],
+    parentPass: {},
+    rct: { book: 1, page: 1 }
+  }
+};
+
+// ════════════════════════════════════════════
+// ২. সিঙ্ক ও স্টোরেজ ইঞ্জিন
+// ════════════════════════════════════════════
+async function sync(action = 'save') {
+  localStorage.setItem('MADRASA_PRO_DB', JSON.stringify(S));
+  updateUI();
+  if(!S.cfg.url) return;
+  document.getElementById('sync-loader').style.display = 'block';
+  try {
+    if(action === 'save') {
+      await fetch(S.cfg.url, { method: 'POST', body: JSON.stringify(S) });
+    } else {
+      const res = await fetch(S.cfg.url);
+      const data = await res.json();
+      if(data && data.cfg) S = data;
+    }
+    document.getElementById('sync-loader').style.backgroundColor = 'var(--p1)';
+  } catch(e) { 
+    document.getElementById('sync-loader').textContent = "⚠️ সিঙ্ক এরর!";
+  }
+  setTimeout(() => document.getElementById('sync-loader').style.display = 'none', 1500);
+}
+
+// ════════════════════════════════════════════
+// ৩. লগইন ও প্রোফাইল সেটআপ লজিক
+// ════════════════════════════════════════════
+function handleLogin() {
+  const role = document.getElementById('roleSel').value;
+  const pin = document.getElementById('passIn').value;
+  
+  if(role === 'অভিভাবক') {
+    const sid = document.getElementById('parent-sid').value;
+    const std = S.students.find(x => x.id === sid);
+    const pass = S.cfg.parentPass[sid] || '1234';
+    if(std && pin === pass) {
+      startApp('Parent', sid);
+    } else {
+      showLerr("ভুল আইডি বা পাসওয়ার্ড!");
+    }
+    return;
+  }
+
+  if(S.cfg.pw[role] === pin) {
+    // Check if profile exists for this role
+    if(!S.profiles[role]) {
+      document.getElementById('lp').style.display = 'none';
+      document.getElementById('profileSetupPage').style.display = 'flex';
+      window.currentRole = role;
+    } else {
+      startApp(role);
+    }
+  } else {
+    showLerr("ভুল পাসওয়ার্ড!");
+  }
+}
+
+function saveInitialProfile() {
+  const name = document.getElementById('p-name').value;
+  const phone = document.getElementById('p-phone').value;
+  if(!name || !phone) return alert("সব তথ্য দিন");
+  
+  S.profiles[window.currentRole] = { name, phone, photo: window.tempImg || '' };
+  sync('save');
+  startApp(window.currentRole);
+}
+
+function startApp(role, sid = null) {
+  document.getElementById('lp').style.display = 'none';
+  document.getElementById('profileSetupPage').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  S.userRole = role; S.userSid = sid;
+  loadHijri();
+  sync('load');
+  renderAll();
+}
+
+// ════════════════════════════════════════════
+// ৪. তারিখ ও সময় (Hijri API & BN)
+// ════════════════════════════════════════════
+async function loadHijri() {
+  try {
+    const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Dhaka&country=Bangladesh&method=2');
+    const data = await res.json();
+    const h = data.data.date.hijri;
+    document.getElementById('date-hj-bn').innerHTML = `${h.day} ${h.month.ar} ${h.year} হিজরী | ${getBnDate()}`;
+  } catch(e) {
+    document.getElementById('date-hj-bn').innerHTML = getBnDate();
+  }
+  document.getElementById('date-en').textContent = new Date().toLocaleDateString('bn-BD', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+}
+
+function getBnDate() {
+  // Simple Bengali date calculation logic
+  const months = ['বৈশাখ','জ্যৈষ্ঠ','আষাঢ়','শ্রাবণ','ভাদ্র','আশ্বিন','কার্তিক','অগ্রহায়ণ','পৌষ','মাঘ','ফাল্গুন','চৈত্র'];
+  return "বঙ্গাব্দ ১৪৩১"; // Placeholder
+}
+
+// ════════════════════════════════════════════
+// ৫. মডিউল ভিত্তিক ফাংশনালিটি (Student, Hifz, Boarding)
+// ════════════════════════════════════════════
+
+// -- শিক্ষার্থী ভর্তি --
+function openStudentModal(id = null) {
+  const std = id ? S.students.find(x => x.id === id) : {};
+  document.getElementById('modal-box').innerHTML = `
+    <h3 style="margin-bottom:15px">${id ? '✏️ তথ্য এডিট করুন' : '📝 নতুন ভর্তি ফরম'}</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+      <input type="text" id="std-id" class="li" style="color:#000" placeholder="দাখেলা নম্বর" value="${std.id || 'MQ-'+(S.students.length+1)}">
+      <input type="text" id="std-name" class="li" style="color:#000" placeholder="নাম" value="${std.name || ''}">
+      <select id="std-div" class="li" style="color:#000">${S.cfg.divisions.map(d=>`<option ${std.div===d?'selected':''}>${d}</option>`).join('')}</select>
+      <input type="text" id="std-phone" class="li" style="color:#000" placeholder="মোবাইল" value="${std.phone || ''}">
+      <input type="number" id="std-fee" class="li" style="color:#000" placeholder="মাসিক বেতন" value="${std.fee || ''}">
+      <select id="std-res" class="li" style="color:#000"><option>আবাসিক</option><option ${std.res==='অনাবাসিক'?'selected':''}>অনাবাসিক</option></select>
+    </div>
+    <div style="margin-top:15px">
+      <label>ছাত্রের ছবি:</label>
+      <input type="file" accept="image/*" onchange="previewImg(this, 'std-img-prev')">
+      <div id="std-img-prev" style="width:60px; height:60px; border:1px solid #ccc; margin-top:5px; overflow:hidden">${std.img ? `<img src="${std.img}" width="100%">` : ''}</div>
+    </div>
+    <button class="lbtn" onclick="saveStudent('${id}')">সেভ করুন</button>
+  `;
+  document.getElementById('ov').style.display = 'flex';
+}
+
+function saveStudent(oldId) {
+  const data = {
+    id: document.getElementById('std-id').value,
+    name: document.getElementById('std-name').value,
+    div: document.getElementById('std-div').value,
+    phone: document.getElementById('std-phone').value,
+    fee: document.getElementById('std-fee').value,
+    res: document.getElementById('std-res').value,
+    img: window.tempImg || (oldId ? S.students.find(x=>x.id===oldId).img : '')
+  };
+  
+  if(oldId) {
+    const idx = S.students.findIndex(x => x.id === oldId);
+    S.students[idx] = data;
+  } else {
+    S.students.push(data);
+  }
+  sync('save'); closeM();
+}
+
+// -- হিফয রেকর্ড এন্ট্রি --
+function updateHifzForm(sid) {
+  const std = S.students.find(x => x.id === sid);
+  const container = document.getElementById('dynamic-hifz-form');
+  if(!std) { container.innerHTML = ''; return; }
+  
+  let fields = '';
+  if(std.div === 'হিফয') {
+    fields = `<input type="number" id="h-para" class="li" style="color:#000" placeholder="পারা নম্বর">
+              <input type="text" id="h-ayat" class="li" style="color:#000" placeholder="আয়াত (থেকে-পর্যন্ত)">
+              <input type="number" id="h-sodar" class="li" style="color:#000" placeholder="সদর (পারা)">`;
+  } else if(std.div === 'নূরানী' || std.div === 'মক্তব') {
+    fields = `<input type="text" id="h-sub" class="li" style="color:#000" placeholder="বিষয় (কায়দা/আমপারা)">
+              <input type="text" id="h-page" class="li" style="color:#000" placeholder="পৃষ্ঠা/লেসন">`;
+  } else {
+    fields = `<input type="text" id="h-kitab" class="li" style="color:#000" placeholder="কিতাবের নাম">
+              <input type="text" id="h-page" class="li" style="color:#000" placeholder="পৃষ্ঠা নম্বর">`;
+  }
+  
+  container.innerHTML = fields + `
+    <select id="h-rank" class="li" style="color:#000"><option>ভালো</option><option>খুব ভালো</option><option>মোটামুটি</option><option>দুর্বল</option></select>
+    <textarea id="h-note" class="li" style="color:#000" placeholder="মন্তব্য..."></textarea>
+    <button class="lbtn" style="background:var(--p2)" onclick="saveHifzRecord('${sid}')">রেকর্ড সেভ করুন</button>
+  `;
+}
+
+function saveHifzRecord(sid) {
+  const rec = {
+    sid, date: new Date().toLocaleDateString('bn-BD'),
+    para: document.getElementById('h-para')?.value || '',
+    ayat: document.getElementById('h-ayat')?.value || '',
+    rank: document.getElementById('h-rank').value,
+    note: document.getElementById('h-note').value
+  };
+  S.hifz.push(rec);
+  sync('save');
+  alert("রেকর্ড সেভ হয়েছে");
+}
+
+// ════════════════════════════════════════════
+// ৬. ইউটিলিটি ফাংশনস (Image, UI, Navigation)
+// ════════════════════════════════════════════
+function previewImg(input, prevId) {
+  const file = input.files[0];
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    // Compress image using canvas
+    const img = new Image();
+    img.src = e.target.result;
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = 150; canvas.height = 150;
+      ctx.drawImage(img, 0, 0, 150, 150);
+      window.tempImg = canvas.toDataURL('image/jpeg', 0.7);
+      document.getElementById(prevId).innerHTML = `<img src="${window.tempImg}" width="100%">`;
+    };
+  };
+  reader.readAsDataURL(file);
+}
+
+function nav(pg) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.getElementById('pg-' + pg).classList.add('on');
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+  event.currentTarget.classList.add('on');
+  document.getElementById('pg-title').textContent = event.currentTarget.textContent;
+  if(window.innerWidth < 768) document.getElementById('sidebar').classList.remove('on');
+}
+
+function renderStudents() {
+  const q = document.getElementById('stdSearch').value.toLowerCase();
+  const body = document.getElementById('stdTableBody');
+  body.innerHTML = S.students.filter(s => s.name.toLowerCase().includes(q) || s.id.includes(q)).map(s => `
+    <tr>
+      <td><img src="${s.img || 'https://via.placeholder.com/40'}" style="width:40px; height:40px; border-radius:50%; object-fit:cover"></td>
+      <td>${s.id}</td>
+      <td><b>${s.name}</b></td>
+      <td>${s.div}</td>
+      <td>${s.phone}</td>
+      <td>
+        <button class="ebtn" onclick="openStudentModal('${s.id}')">✏️</button>
+        <button class="dbtn" onclick="deleteStd('${s.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function updateUI() {
+  document.getElementById('st-count').textContent = S.students.length;
+  document.getElementById('side-m-name').textContent = S.cfg.name;
+  document.getElementById('login-m-name').textContent = S.cfg.name;
+  renderStudents();
+  // Populate dropdowns
+  const hSel = document.getElementById('hifz-sid');
+  if(hSel) hSel.innerHTML = '<option value="">শিক্ষার্থী নির্বাচন</option>' + S.students.map(s=>`<option value="${s.id}">${s.name} (${s.id})</option>`).join('');
+}
+
+function showLerr(m) { const el = document.getElementById('lerr'); el.textContent = m; el.style.display = 'block'; }
+function closeM() { document.getElementById('ov').style.display = 'none'; }
+function logout() { localStorage.removeItem('MADRASA_PRO_DB'); location.reload(); }
+
+// Settings functions
+function updateMInfo() {
+  S.cfg.name = document.getElementById('set-m-name').value;
+  S.cfg.addr = document.getElementById('set-m-addr').value;
+  S.cfg.phone = document.getElementById('set-m-phone').value;
+  sync('save');
+}
+function saveUrl() { S.cfg.url = document.getElementById('set-url').value; sync('save'); }
+
+// ════════════════════════════════════════════
+// শুরুতেই লোড হবে
+// ════════════════════════════════════════════
+window.onload = () => {
+  const local = localStorage.getItem('MADRASA_PRO_DB');
+  if(local) S = JSON.parse(local);
+  if(S.cfg.url) sync('load');
+  updateUI();
+};
+</script>
+</body>
+</html>
